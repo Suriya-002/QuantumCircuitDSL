@@ -20,7 +20,9 @@ SAME device. This does not hand Qiskit the full circuit and qcdsl a reduction. I
 extracts the two-qubit INTERACTION GRAPH from the benchmark -- the ordered list
 of which qubit pairs interact -- and builds an identical circuit for each
 compiler from that graph. One-qubit gates do not affect routing and are dropped
-from both. Both then route on the same device, at the same search budget.
+from both. Gates on three or more qubits (the adder's Toffolis) are first rewritten
+into one- and two-qubit gates, so their interactions are routed too. Both then
+route on the same device, at the same search budget.
 
 Per circuit and device, both compilers run at several seeds; the table reports
 the mean and a bootstrap 95% interval on the paired difference. If the interval
@@ -71,6 +73,18 @@ def interaction_pairs(qc):
     return pairs
 
 
+def decompose_wide_gates(qc):
+    """Rewrite gates on three or more qubits into one- and two-qubit gates.
+    interaction_pairs keeps two-qubit gates only, so without this step every
+    Toffoli in the adder was dropped and its interactions were never routed."""
+    while True:
+        wide = {inst.operation.name for inst in qc.data
+                if inst.operation.num_qubits > 2 and inst.operation.name != "barrier"}
+        if not wide:
+            return qc
+        qc = qc.decompose(gates_to_decompose=sorted(wide))
+
+
 def build_ours(n, pairs):
     c = Circuit(n)
     for a, b in pairs:
@@ -107,7 +121,7 @@ def main():
 
     for path in files:
         name = os.path.splitext(os.path.basename(path))[0]
-        qc = QuantumCircuit.from_qasm_file(path)
+        qc = decompose_wide_gates(QuantumCircuit.from_qasm_file(path))
         n = qc.num_qubits
         pairs = interaction_pairs(qc)
         if not pairs:

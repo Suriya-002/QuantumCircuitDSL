@@ -16,7 +16,7 @@ both are in the benchmarks.
 Part of the reason is a bug in Qiskit: its `SabreLayout` computes a good layout and
 then returns the *last* iterate rather than the best one it saw, so raising
 `max_iterations` makes the result **worse on a third to a half of circuits**.
-`sabre_layout_regression.py` reproduces it in 20 lines of pure Qiskit, and it is reported upstream as Qiskit/qiskit#16612. It accounts
+`sabre_layout_regression.py` reproduces it in pure Qiskit, and it is reported upstream as Qiskit/qiskit#16612. It accounts
 for roughly half of the gap; the other half is a different scoring heuristic, and
 is not yet attributed — see below.
 
@@ -382,7 +382,9 @@ Every number above is measured on random CX circuits, which is the honest weak
 point: random circuits have no structure and real quantum programs do. So the
 same head-to-head, on circuits from **QASMBench** -- the two-qubit interaction
 graph extracted from each and handed identically to both compilers, same device,
-same budget, 12 seeds, paired bootstrap 95% interval.
+same budget, 12 seeds, paired bootstrap 95% interval. Gates on three or more qubits,
+such as the adder's Toffolis, are first broken into one- and two-qubit gates, so
+their interactions are routed too.
 
 Most QASMBench circuits turn out to be already local on a grid and need zero
 swaps -- which is itself why QFT is the standard routing benchmark. On the
@@ -394,23 +396,20 @@ circuits that actually require routing:
 | QFT-18 | line18 | 143.2 | 148.9 | **0.961x** | [-6.0, -5.3] |
 | QFT-29 | grid6x6 | 273.7 | 299.6 | **0.913x** | [-30.4, -21.3] |
 | QFT-29 | line29 | 390.1 | 402.0 | **0.970x** | [-12.0, -11.8] |
-| adder-28 | grid6x6 | 14.2 | 18.1 | **0.783x** | [-6.2, -1.7] |
-| adder-28 | line28 | 24.6 | 21.2 | 1.161x | [+2.8, +4.0] |
+| adder-28 | grid6x6 | 50.4 | 51.2 | 0.985x | [-3.3, +1.8] |
+| adder-28 | line28 | 61.0 | 49.0 | 1.245x | [+12.0, +12.0] |
 
-**The 11% is not an artefact of random circuits.** It holds on QFT -- the field's
-standard routing benchmark -- at both sizes and both topologies, and on the adder
-it is a 22% win on a grid.
+**On QFT the advantage holds; on the adder it does not.** QFT, the field's standard
+routing benchmark, wins at both sizes and on both topologies, with 3% to 9.5% fewer
+SWAPs. On a grid the adder is a tie: 0.985x, with an interval that straddles zero.
 
-**And there is one loss, which is worth more than the wins.** The adder on a
-*line* loses by 16%. That is not noise, and it is consistent with everything else
-here: qcdsl's advantage lives in the **layout search** -- the best-iterate fix and
-the random restarts. A line is one-dimensional, with almost no basin structure,
-so the layout search has nothing to work with and only the routing heuristic is
-left -- and the routing heuristic alone is a few percent behind Qiskit's (see the
-size sweep above). On a grid the layout advantage wins decisively; on a line it
-wins for QFT, whose layout advantage is larger, but not for the adder. The method
-wins where the layout matters, and this is where you can watch that be literally
-true.
+**And there is one clear loss.** On a line, the adder needs 61.0 SWAPs against
+Qiskit's 49.0, 24.5% more, with the same 12-SWAP gap at every seed. qcdsl's advantage
+lives in the **layout search** (the best-iterate fix and the random restarts), and a
+line is one-dimensional, with almost no basin structure, so the layout search has
+little to work with and only the routing heuristic is left. The size sweep above puts
+that heuristic a few percent behind Qiskit's, which does not explain a 24.5% gap on
+the adder. That gap is not yet attributed.
 
 `bench/real_circuits/real_circuit_bench.py` reproduces the table; drop any
 QASMBench `.qasm` next to it to extend it.
