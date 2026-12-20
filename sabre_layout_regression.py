@@ -32,20 +32,18 @@ on a large fraction of circuits, and can make the MEAN worse.
 `swap_trials` and `layout_trials` both take a best-of, so they are set to 1 here
 to isolate the iteration loop.
 
-MEASURED (Qiskit 2.5.0, 4x4 grid coupling map)
-----------------------------------------------
+MEASURED (Qiskit 2.5.0 and 2.6.3, 4x4 grid coupling map)
+--------------------------------------------------------
                        max_iterations:   1       2       3       4       8
-    random circuits    mean swaps       51.03   50.67   50.65   50.70   51.20
-                       % degraded        --      43%     44%     47%     47%
+    random circuits    mean swaps       52.63   52.04   51.23   51.59   51.63
+    (this script)      worse than it=1   --      40%     33%     33%     43%
 
     QFT-16             mean swaps       81.15   79.95   79.65   79.40   80.05
-                       % degraded        --      33%     40%     33%     43%
+    (seeds 0-39)       worse than it=1   --      33%     40%     33%     43%
 
-    QAOA-16            mean swaps       28.35   27.27   25.80   26.55   25.57
-                       % degraded        --      40%     15%     30%     20%
-
-Note the means: random circuits are WORSE at 8 iterations than at 1. QFT is
-worse at 8 than at 4. QAOA is worse at 4 than at 3. More search, worse answer.
+QFT-16 is the 16-qubit QFT without its final swaps; that run is not part of
+this script. Note the means: random circuits are worse at 4 and 8 iterations
+than at 3, and QFT is worse at 8 than at 4. More search, worse answer.
 
 THE FIX
 -------
